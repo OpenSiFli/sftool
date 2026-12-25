@@ -135,3 +135,31 @@ pub fn prepare_stub_path(
     let path = temp_file.path().to_string_lossy().to_string();
     Ok((Some(path), Some(temp_file)))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sftool_lib::stub_config::find_stub_config_offset;
+
+    #[test]
+    fn sf32lb52_w25q16rv_matches_burndriverex_fields() {
+        let config = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/w25q16rv.json");
+        let (path, _temp) =
+            prepare_stub_path(Some(config), &ChipType::SF32LB52, "nor", None).unwrap();
+        let data = std::fs::read(path.unwrap()).unwrap();
+        let offset = find_stub_config_offset(&data).unwrap();
+        assert_eq!(&data[offset + 10..offset + 12], &[1, 0]); // flash_mask
+        // T_EXT_FLASH_CFG in #54: NOR, CMD 0, EF 40 15, FLAG 0, SIZE 0x200000.
+        assert_eq!(
+            &data[offset + 64..offset + 76],
+            &[0, 0, 0, 0, 0xef, 0x40, 0x15, 0, 0, 0, 0x20, 0]
+        );
+
+        let mut offline = tempfile::NamedTempFile::new().unwrap();
+        let base = sftool_lib::load_stub_bytes(None, ChipType::SF32LB52, "nor").unwrap();
+        offline.write_all(&base).unwrap();
+        let files = [offline.path().to_str().unwrap().to_owned()];
+        execute_stub_write(&files, &load_stub_config_spec(config).unwrap()).unwrap();
+        assert_eq!(std::fs::read(offline.path()).unwrap(), data);
+    }
+}

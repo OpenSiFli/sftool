@@ -162,7 +162,11 @@ sftool stub read driver.axf
 sftool stub read --output extracted_stub.json driver.axf
 ```
 
-stub 配置的字段和可选值见 [`sftool/stub_config_schema.json`](sftool/stub_config_schema.json)。例如：
+stub 配置的字段和可选值见 [`sftool/stub_config_schema.json`](sftool/stub_config_schema.json)。
+从 BurnDriverEx 复制配置时，`driver_index` 直接填写 `CMD` 的值。将十六进制的 `ID0`、`ID1`、`ID2`、`FLAG` 和 `SIZE` 加上 `0x` 前缀并用双引号包裹，也可以写成十进制整数。
+在 [W25Q16RV 配置](sftool/examples/w25q16rv.json) 中，`CMD 0` 对应 `"driver_index": 0`，`SIZE 200000` 对应 `"capacity_bytes": "0x200000"`（2 MiB）。
+
+带引脚配置的示例：
 
 ```json
 {
@@ -172,9 +176,9 @@ stub 配置的字段和可选值见 [`sftool/stub_config_schema.json`](sftool/st
     "driver_index": 0,
     "manufacturer_id": "0xef",
     "device_type": "0x40",
-    "density_id": "0x18",
+    "density_id": "0x15",
     "flags": 0,
-    "capacity_bytes": "8M"
+    "capacity_bytes": "0x200000"
   }]
 }
 ```

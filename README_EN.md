@@ -165,6 +165,8 @@ sftool stub read --output extracted_stub.json driver.axf
 ```
 
 See [`sftool/stub_config_schema.json`](sftool/stub_config_schema.json) for stub fields and allowed values.
+Copy the BurnDriverEx `CMD` value directly into `driver_index`. For `ID0`, `ID1`, `ID2`, `FLAG` and `SIZE`, use quoted hex strings with a `0x` prefix or decimal integers.
+In the [W25Q16RV example](sftool/examples/w25q16rv.json), `CMD 0` maps to `"driver_index": 0` and `SIZE 200000` maps to `"capacity_bytes": "0x200000"` (2 MiB).
 
 ### Examples
 
