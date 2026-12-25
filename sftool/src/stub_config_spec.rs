@@ -48,11 +48,40 @@ pub enum FlashMediaSpec {
 pub struct FlashSpec {
     pub media: FlashMediaSpec,
     pub driver_index: u8,
+    #[serde(deserialize_with = "deserialize_flash_byte")]
     pub manufacturer_id: u8,
+    #[serde(deserialize_with = "deserialize_flash_byte")]
     pub device_type: u8,
+    #[serde(deserialize_with = "deserialize_flash_byte")]
     pub density_id: u8,
+    #[serde(deserialize_with = "deserialize_flash_byte")]
     pub flags: u8,
     pub capacity_bytes: SizeValue,
+}
+
+fn deserialize_flash_byte<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<u8, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(
+        untagged,
+        expecting = "an integer from 0 to 255 or a hex byte such as 0xef"
+    )]
+    enum ByteValue {
+        Number(u8),
+        Hex(String),
+    }
+
+    match ByteValue::deserialize(deserializer)? {
+        ByteValue::Number(value) => Ok(value),
+        ByteValue::Hex(text) => {
+            let digits = text
+                .strip_prefix("0x")
+                .filter(|s| (1..=2).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_hexdigit()))
+                .ok_or_else(|| serde::de::Error::custom("expected a hex byte from 0x0 to 0xff"))?;
+            u8::from_str_radix(digits, 16).map_err(serde::de::Error::custom)
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
@@ -394,6 +423,38 @@ impl From<lib::Sd0InitSequence> for Sd0InitSequenceSpec {
         match value {
             lib::Sd0InitSequence::EmmcThenSd => Sd0InitSequenceSpec::EmmcThenSd,
             lib::Sd0InitSequence::SdThenEmmc => Sd0InitSequenceSpec::SdThenEmmc,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn flash_bytes_accept_mixed_formats_and_reject_invalid_values() {
+        let mut flash = json!({
+            "media": "nor", "driver_index": 1, "manufacturer_id": "0xEF",
+            "device_type": 64, "density_id": 21, "flags": 255, "capacity_bytes": 2097152
+        });
+        let spec: FlashSpec = serde_json::from_value(flash.clone()).unwrap();
+        assert_eq!(spec.manufacturer_id, 239);
+        assert_eq!(spec.flags, 255);
+
+        for invalid in [
+            json!(-1),
+            json!(256),
+            json!("0x100"),
+            json!("0x"),
+            json!("0xGG"),
+            json!("ef"),
+        ] {
+            flash["manufacturer_id"] = invalid;
+            assert!(
+                serde_json::from_value::<FlashSpec>(flash.clone()).is_err(),
+                "{flash}"
+            );
         }
     }
 }

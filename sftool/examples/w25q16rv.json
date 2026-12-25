@@ -1,0 +1,13 @@
+{
+  "flash": [
+    {
+      "media": "nor",
+      "driver_index": 0,
+      "manufacturer_id": "0xef",
+      "device_type": "0x40",
+      "density_id": "0x15",
+      "flags": "0x0",
+      "capacity_bytes": "0x200000"
+    }
+  ]
+}

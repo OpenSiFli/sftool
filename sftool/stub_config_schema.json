@@ -135,13 +135,16 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 5,
-          "description": "Flash driver type index (typically 0-5)."
+          "description": "Zero-based command table index. Use the CMD value shown in BurnDriverEx."
         },
         "manufacturer_id": { "$ref": "#/definitions/byteValue" },
         "device_type": { "$ref": "#/definitions/byteValue" },
         "density_id": { "$ref": "#/definitions/byteValue" },
         "flags": { "$ref": "#/definitions/byteValue" },
-        "capacity_bytes": { "$ref": "#/definitions/sizeValue" }
+        "capacity_bytes": {
+          "allOf": [{ "$ref": "#/definitions/sizeValue" }],
+          "description": "Flash size in bytes. Prefix the hexadecimal BurnDriverEx SIZE with 0x, e.g. 0x200000 for 2 MiB."
+        }
       },
       "required": [
         "media",

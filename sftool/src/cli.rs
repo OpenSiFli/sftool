@@ -94,7 +94,12 @@ pub struct Cli {
     pub stub: Option<String>,
 
     /// Stub config JSON to apply to the stub before operations
-    #[arg(long = "stub-config", global = true)]
+    #[arg(
+        long = "stub-config",
+        global = true,
+        id = "--stub-config",
+        value_name = "JSON"
+    )]
     pub stub_config_json: Option<String>,
 
     /// Suppress progress bar output (default: false)
@@ -213,8 +218,8 @@ pub struct StubWrite {
     #[arg(required = true)]
     pub files: Vec<String>,
 
-    /// Stub config JSON file path
-    #[arg(long = "stub-config")]
+    // Clap uses the global argument ID in the missing-argument error.
+    #[arg(from_global, id = "--stub-config")]
     pub stub_config: String,
 }
 
@@ -351,8 +356,31 @@ pub fn get_command_source(args: &Cli, config: Option<SfToolConfig>) -> Result<Co
 }
 
 #[cfg(test)]
-mod memory_tests {
+mod tests {
     use super::*;
+
+    #[test]
+    fn stub_write_requires_the_global_stub_config_in_either_position() {
+        for command in [
+            "sftool stub write --stub-config cfg.json stub.bin",
+            "sftool --stub-config cfg.json stub write stub.bin",
+        ] {
+            let cli = Cli::try_parse_from(command.split_whitespace()).unwrap();
+            let Some(Commands::Stub(StubCommand {
+                action: StubAction::Write(write),
+            })) = cli.command
+            else {
+                panic!("expected stub write");
+            };
+            assert_eq!(write.stub_config, "cfg.json");
+        }
+        let error = Cli::try_parse_from(["sftool", "stub", "write", "stub.bin"]).unwrap_err();
+        assert_eq!(
+            error.kind(),
+            clap::error::ErrorKind::MissingRequiredArgument
+        );
+        assert!(error.to_string().contains("--stub-config"));
+    }
 
     #[test]
     fn cli_accepts_bare_type1_as_nor_type1() {
